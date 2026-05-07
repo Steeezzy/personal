@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AutoTrade{% endblock %} | AI Trading Dashboard</title>
+    <meta name="description" content="AutoTrade AI-powered paper trading dashboard with real-time portfolio tracking and multi-agent analysis.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span class="logo-icon">⚡</span>
+                <span class="logo-text">AutoTrade</span>
+            </div>
+            <span class="version-badge">v0.1</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}" id="nav-dashboard">
+                <span class="nav-icon">📊</span> Dashboard
+            </a></li>
+            <li><a href="/trades" class="nav-link {% if request.path == '/trades' %}active{% endif %}" id="nav-trades">
+                <span class="nav-icon">📋</span> Trades
+            </a></li>
+            <li><a href="/agents" class="nav-link {% if request.path == '/agents' %}active{% endif %}" id="nav-agents">
+                <span class="nav-icon">🧠</span> Agents
+            </a></li>
+            <li><a href="/backtest" class="nav-link {% if request.path == '/backtest' %}active{% endif %}" id="nav-backtest">
+                <span class="nav-icon">🔬</span> Backtest
+            </a></li>
+            <li><a href="/settings" class="nav-link {% if request.path == '/settings' %}active{% endif %}" id="nav-settings">
+                <span class="nav-icon">⚙️</span> Settings
+            </a></li>
+        </ul>
+        <div class="sidebar-footer">
+            <div class="status-indicator" id="status-dot">
+                <span class="status-dot"></span>
+                <span class="status-text">Connecting...</span>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="/static/js/dashboard.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

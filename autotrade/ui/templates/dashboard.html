@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>Portfolio Dashboard</h1>
+    <div class="header-actions">
+        <span class="last-update" id="last-update">Last update: --</span>
+        <button class="btn btn-primary" onclick="refreshData()">↻ Refresh</button>
+    </div>
+</div>
+
+<!-- Agent Status Summary Bar -->
+<div class="status-summary-bar" id="status-summary-bar">
+    <div class="status-pill" id="pill-scheduler">
+        <span class="status-dot"></span>
+        <span>Scheduler</span>
+    </div>
+    <div class="status-pill" id="pill-ai">
+        <span class="status-dot"></span>
+        <span>AI Brain</span>
+    </div>
+    <div class="status-pill" id="pill-webhook">
+        <span class="status-dot"></span>
+        <span>Webhook</span>
+    </div>
+    <div class="status-pill" id="pill-positions">
+        <span class="status-dot"></span>
+        <span id="pill-positions-text">0 Positions</span>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-grid" id="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Equity</div>
+        <div class="kpi-value" id="kpi-equity">$--</div>
+        <div class="kpi-change" id="kpi-equity-change">--</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Balance</div>
+        <div class="kpi-value" id="kpi-balance">$--</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Total P&L</div>
+        <div class="kpi-value" id="kpi-pnl">$--</div>
+        <div class="kpi-change" id="kpi-pnl-pct">--</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Win Rate</div>
+        <div class="kpi-value" id="kpi-winrate">--%</div>
+        <div class="kpi-sub" id="kpi-trades-count">0 trades</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Open Positions</div>
+        <div class="kpi-value" id="kpi-open">0</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Risk Level</div>
+        <div class="kpi-value" id="kpi-risk">2.0%</div>
+        <div class="kpi-sub" id="kpi-streak">--</div>
+    </div>
+</div>
+
+<!-- Charts & Positions Row -->
+<div class="content-grid">
+    <div class="card chart-card">
+        <div class="card-header">
+            <h2>Equity Curve</h2>
+        </div>
+        <div class="card-body">
+            <canvas id="equity-chart" height="280"></canvas>
+        </div>
+    </div>
+
+    <div class="card positions-card">
+        <div class="card-header">
+            <h2>Open Positions</h2>
+        </div>
+        <div class="card-body">
+            <div id="positions-list" class="positions-list">
+                <p class="empty-state">No open positions</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Signals & Trades -->
+<div class="content-grid">
+    <div class="card">
+        <div class="card-header">
+            <h2>Recent Signals</h2>
+        </div>
+        <div class="card-body">
+            <div class="table-wrapper">
+                <table class="data-table" id="signals-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Symbol</th>
+                            <th>Direction</th>
+                            <th>Entry</th>
+                            <th>SL</th>
+                            <th>TP</th>
+                            <th>R:R</th>
+                            <th>Source</th>
+                        </tr>
+                    </thead>
+                    <tbody id="signals-body">
+                        <tr><td colspan="8" class="empty-state">No signals yet</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2>Recent Trades</h2>
+        </div>
+        <div class="card-body">
+            <div class="table-wrapper">
+                <table class="data-table" id="trades-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Symbol</th>
+                            <th>Direction</th>
+                            <th>Entry</th>
+                            <th>Exit</th>
+                            <th>P&L</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trades-body">
+                        <tr><td colspan="7" class="empty-state">No trades yet</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

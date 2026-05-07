@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>Settings</h1>
+</div>
+
+<div class="card">
+    <div class="card-header"><h2>Current Configuration</h2></div>
+    <div class="card-body">
+        <div class="settings-grid" id="settings-grid">
+            <p class="empty-state">Loading settings...</p>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-top: 1.5rem;">
+    <div class="card-header"><h2>AI Brain Decisions</h2></div>
+    <div class="card-body">
+        <div class="table-wrapper">
+            <table class="data-table" id="ai-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Symbol</th>
+                        <th>Direction</th>
+                        <th>RSI</th>
+                        <th>MACD</th>
+                        <th>Decision</th>
+                    </tr>
+                </thead>
+                <tbody id="ai-body">
+                    <tr><td colspan="6" class="empty-state">No AI decisions yet</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+    loadSettings();
+    loadAIDecisions();
+</script>
+{% endblock %}

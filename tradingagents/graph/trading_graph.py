@@ -39,6 +39,14 @@ from tradingagents.agents.utils.agent_utils import (
     get_global_news
 )
 
+# TradingView MCP tools — lazily loaded on first access
+try:
+    from tradingagents.mcp_clients.tradingview_mcp import get_tradingview_tools_sync
+    _HAVE_TV_MCP = True
+except ImportError:
+    _HAVE_TV_MCP = False
+    get_tradingview_tools_sync = None
+
 from .checkpointer import checkpoint_step, clear_checkpoint, get_checkpointer, thread_id
 from .conditional_logic import ConditionalLogic
 from .setup import GraphSetup
@@ -150,19 +158,29 @@ class TradingAgentsGraph:
             if effort:
                 kwargs["effort"] = effort
 
+        # Apply max_tokens to cap credit usage
+        max_tokens = self.config.get("max_tokens")
+        if max_tokens:
+            kwargs["max_tokens"] = max_tokens
+
         return kwargs
 
     def _create_tool_nodes(self) -> Dict[str, ToolNode]:
         """Create tool nodes for different data sources using abstract methods."""
+        # Market tools: core data + indicators + optional TradingView MCP
+        market_tools = [get_stock_data, get_indicators]
+
+        if _HAVE_TV_MCP and get_tradingview_tools_sync:
+            try:
+                tv_tools = get_tradingview_tools_sync()
+                if tv_tools:
+                    market_tools.extend(tv_tools)
+                    logger.info("Added %d TradingView MCP tools to market analyst", len(tv_tools))
+            except Exception as e:
+                logger.warning("Could not load TradingView MCP tools: %s", e)
+
         return {
-            "market": ToolNode(
-                [
-                    # Core stock data tools
-                    get_stock_data,
-                    # Technical indicators
-                    get_indicators,
-                ]
-            ),
+            "market": ToolNode(market_tools),
             "social": ToolNode(
                 [
                     # News tools for social media analysis

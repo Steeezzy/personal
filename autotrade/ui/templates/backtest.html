@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Backtest{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>Backtest Results</h1>
+</div>
+
+<div class="kpi-grid" id="bt-kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Total Trades</div><div class="kpi-value" id="bt-total">--</div></div>
+    <div class="kpi-card"><div class="kpi-label">Win Rate</div><div class="kpi-value" id="bt-winrate">--</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total P&L</div><div class="kpi-value" id="bt-pnl">--</div></div>
+    <div class="kpi-card"><div class="kpi-label">Max Drawdown</div><div class="kpi-value" id="bt-drawdown">--</div></div>
+    <div class="kpi-card"><div class="kpi-label">Sharpe Ratio</div><div class="kpi-value" id="bt-sharpe">--</div></div>
+    <div class="kpi-card"><div class="kpi-label">Best Trade</div><div class="kpi-value" id="bt-best">--</div></div>
+</div>
+
+<div class="content-grid">
+    <div class="card">
+        <div class="card-header"><h2>Monthly Breakdown</h2></div>
+        <div class="card-body">
+            <canvas id="monthly-chart" height="300"></canvas>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><h2>Details</h2></div>
+        <div class="card-body">
+            <div id="bt-details" class="details-list">
+                <p class="empty-state">No backtest results yet. Run: <code>python run_backtest.py</code></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+    loadBacktestResults();
+</script>
+{% endblock %}

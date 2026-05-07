@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Trade History{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>Trade History</h1>
+    <div class="header-actions">
+        <button class="btn btn-secondary" onclick="exportCSV()">📥 Export CSV</button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-wrapper">
+            <table class="data-table" id="full-trades-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Time</th>
+                        <th>Symbol</th>
+                        <th>Direction</th>
+                        <th>Entry</th>
+                        <th>Exit</th>
+                        <th>SL</th>
+                        <th>TP</th>
+                        <th>R:R</th>
+                        <th>Size</th>
+                        <th>P&L</th>
+                        <th>P&L %</th>
+                        <th>Status</th>
+                        <th>Source</th>
+                    </tr>
+                </thead>
+                <tbody id="full-trades-body">
+                    <tr><td colspan="14" class="empty-state">Loading trades...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+    loadAllTrades();
+</script>
+{% endblock %}

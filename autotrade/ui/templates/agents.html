@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% block title %}Agents{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>Agent Pipeline & System Status</h1>
+    <div class="header-actions">
+        <span class="last-update" id="last-update">Last update: --</span>
+        <button class="btn btn-primary" onclick="refreshAll()">↻ Refresh</button>
+    </div>
+</div>
+
+<!-- System Status Bar -->
+<div class="status-bar" id="status-bar">
+    <div class="status-item" id="status-scheduler">
+        <span class="status-dot"></span>
+        <span class="status-label">Scheduler</span>
+        <span class="status-detail" id="detail-scheduler">--</span>
+    </div>
+    <div class="status-item" id="status-ai">
+        <span class="status-dot"></span>
+        <span class="status-label">AI Brain</span>
+        <span class="status-detail" id="detail-ai">--</span>
+    </div>
+    <div class="status-item" id="status-webhook">
+        <span class="status-dot"></span>
+        <span class="status-label">Webhook</span>
+        <span class="status-detail" id="detail-webhook">--</span>
+    </div>
+    <div class="status-item" id="status-exchange">
+        <span class="status-dot"></span>
+        <span class="status-label">Exchange</span>
+        <span class="status-detail" id="detail-exchange">--</span>
+    </div>
+</div>
+
+<!-- Agent Pipeline Visualization -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-header">
+        <h2>Agent Pipeline</h2>
+        <span class="pipeline-description">TradingAgents multi-agent LLM flow</span>
+    </div>
+    <div class="card-body">
+        <div class="pipeline-flow">
+            <div class="pipeline-stage" id="stage-analysts">
+                <div class="stage-icon">📊</div>
+                <div class="stage-title">Analysts</div>
+                <div class="stage-sub" id="analysts-sub">Market • News • Sentiment • Fundamentals</div>
+                <div class="stage-status" id="analysts-status">Idle</div>
+            </div>
+            <div class="pipeline-arrow">→</div>
+            <div class="pipeline-stage" id="stage-researchers">
+                <div class="stage-icon">🔬</div>
+                <div class="stage-title">Researchers</div>
+                <div class="stage-sub" id="researchers-sub">Bull vs Bear Debate</div>
+                <div class="stage-status" id="researchers-status">Idle</div>
+            </div>
+            <div class="pipeline-arrow">→</div>
+            <div class="pipeline-stage" id="stage-trader">
+                <div class="stage-icon">💼</div>
+                <div class="stage-title">Trader</div>
+                <div class="stage-sub" id="trader-sub">Investment Decision</div>
+                <div class="stage-status" id="trader-status">Idle</div>
+            </div>
+            <div class="pipeline-arrow">→</div>
+            <div class="pipeline-stage" id="stage-risk">
+                <div class="stage-icon">🛡️</div>
+                <div class="stage-title">Risk Mgmt</div>
+                <div class="stage-sub" id="risk-sub">Conservative • Neutral • Aggressive</div>
+                <div class="stage-status" id="risk-status">Idle</div>
+            </div>
+            <div class="pipeline-arrow">→</div>
+            <div class="pipeline-stage" id="stage-pm">
+                <div class="stage-icon">📋</div>
+                <div class="stage-title">Portfolio Mgr</div>
+                <div class="stage-sub" id="pm-sub">Final Decision</div>
+                <div class="stage-status" id="pm-status">Idle</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI Decisions Section -->
+<div class="content-grid">
+    <div class="card">
+        <div class="card-header">
+            <h2>Recent AI Decisions</h2>
+        </div>
+        <div class="card-body">
+            <div class="table-wrapper">
+                <table class="data-table" id="ai-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Symbol</th>
+                            <th>Direction</th>
+                            <th>RSI</th>
+                            <th>MACD</th>
+                            <th>Decision</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ai-body">
+                        <tr><td colspan="6" class="empty-state">No AI decisions yet</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2>System Logs</h2>
+            <button class="btn btn-secondary" onclick="loadLogs()" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">Refresh</button>
+        </div>
+        <div class="card-body">
+            <div class="log-viewer" id="log-viewer">
+                <p class="empty-state">Loading logs...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Decision Detail Modal -->
+<div class="modal-overlay" id="decision-modal" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h3 id="modal-title">AI Decision Detail</h3>
+            <button class="modal-close" onclick="closeModal(event)">✕</button>
+        </div>
+        <div class="modal-body" id="modal-body">
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ---- Agent Status ----
+async function refreshAll() {
+    await Promise.all([loadAgentStatus(), loadAIDecisions(), loadLogs()]);
+    const updateEl = document.getElementById('last-update');
+    if (updateEl) updateEl.innerText = `Last update: ${new Date().toLocaleTimeString()}`;
+}
+
+async function loadAgentStatus() {
+    try {
+        const res = await fetch(`${API_BASE}/api/agent-status`);
+        if (!res.ok) return;
+        const data = await res.json();
+
+        // Scheduler status
+        updateStatusItem('status-scheduler', data.scheduler_running, data.trader_active);
+        if (data.scheduler) {
+            setText('detail-scheduler', `Uptime: ${formatUptime(data.scheduler.uptime_seconds)} | Next scan: ${formatTime(data.scheduler.next_scan_in)}`);
+        } else {
+            setText('detail-scheduler', data.trader_active ? 'Active' : 'Inactive');
+        }
+
+        // AI Brain status
+        updateStatusItem('status-ai', data.ai_brain_active);
+        if (data.ai_brain) {
+            setText('detail-ai', `${data.ai_brain.provider} / ${data.ai_brain.model}`);
+        } else {
+            setText('detail-ai', 'Disabled');
+        }
+
+        // Webhook status
+        updateStatusItem('status-webhook', data.webhook_active);
+        setText('detail-webhook', data.webhook_active ? 'Listening' : 'Disabled');
+
+        // Exchange status
+        if (data.portfolio) {
+            setText('detail-exchange', `Balance: $${data.portfolio.balance?.toFixed(2)} | Positions: ${data.portfolio.open_positions || 0}`);
+        }
+
+        // Update pipeline stages based on recent activity
+        updatePipeline(data);
+    } catch(e) { console.error('Agent status error:', e); }
+}
+
+function updateStatusItem(id, isActive, isRunning) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const dot = el.querySelector('.status-dot');
+    if (dot) dot.className = `status-dot ${isActive || isRunning ? 'connected' : ''}`;
+}
+
+function updatePipeline(data) {
+    // Update pipeline stage status based on agent-status
+    const stages = ['analysts', 'researchers', 'trader', 'risk', 'pm'];
+    stages.forEach(stage => {
+        const statusEl = document.getElementById(`${stage}-status`);
+        if (statusEl) {
+            if (data.ai_brain_active) {
+                statusEl.textContent = 'Ready';
+                statusEl.className = 'stage-status ready';
+            } else {
+                statusEl.textContent = 'Disabled';
+                statusEl.className = 'stage-status disabled';
+            }
+        }
+    });
+}
+
+// ---- AI Decisions ----
+async function loadAIDecisions() {
+    try {
+        const res = await fetch(`${API_BASE}/api/ai-decisions`);
+        const data = await res.json();
+        const tbody = document.getElementById('ai-body');
+        if (!tbody) return;
+        const decisions = data.decisions || [];
+        if (!decisions.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No AI decisions yet</td></tr>'; return; }
+        tbody.innerHTML = decisions.slice(0, 20).map(d => `<tr onclick="showDecisionDetail('${encodeURIComponent(JSON.stringify(d))}')">
+            <td>${new Date(d.timestamp).toLocaleString()}</td>
+            <td>${d.symbol}</td>
+            <td><span class="badge badge-${d.direction.toLowerCase()}">${d.direction}</span></td>
+            <td>${d.indicators?.rsi || '--'}</td>
+            <td>${d.indicators?.macd || '--'}</td>
+            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;cursor:pointer">${d.decision_raw?.substring(0,60) || '--'}</td>
+        </tr>`).join('');
+    } catch(e) {}
+}
+
+// ---- Logs ----
+async function loadLogs() {
+    try {
+        const res = await fetch(`${API_BASE}/api/logs?lines=30`);
+        const data = await res.json();
+        const viewer = document.getElementById('log-viewer');
+        if (!viewer) return;
+        const logs = data.logs || [];
+        if (!logs.length) { viewer.innerHTML = '<p class="empty-state">No logs yet</p>'; return; }
+        viewer.innerHTML = logs.reverse().map(l => {
+            const cls = l.source === 'ai_brain' ? 'log-ai' : 'log-bot';
+            return `<div class="log-line ${cls}"><span class="log-source">[${l.source}]</span> ${escapeHtml(l.message)}</div>`;
+        }).join('');
+        viewer.scrollTop = 0;
+    } catch(e) {}
+}
+
+// ---- Modal ----
+function showDecisionDetail(encoded) {
+    const d = JSON.parse(decodeURIComponent(encoded));
+    document.getElementById('modal-title').textContent = `AI Decision: ${d.symbol}`;
+    const body = document.getElementById('modal-body');
+    body.innerHTML = `
+        <div class="detail-section">
+            <h4>Decision</h4>
+            <p><strong>Direction:</strong> <span class="badge badge-${d.direction.toLowerCase()}">${d.direction}</span></p>
+            <p><strong>Time:</strong> ${new Date(d.timestamp).toLocaleString()}</p>
+        </div>
+        <div class="detail-section">
+            <h4>Indicators</h4>
+            <p><strong>RSI:</strong> ${d.indicators?.rsi || '--'}</p>
+            <p><strong>MACD:</strong> ${d.indicators?.macd || '--'}</p>
+            <p><strong>ATR:</strong> ${d.indicators?.atr || '--'}</p>
+            <p><strong>EMA20:</strong> ${d.indicators?.ema20 || '--'}</p>
+            <p><strong>EMA50:</strong> ${d.indicators?.ema50 || '--'}</p>
+        </div>
+        <div class="detail-section">
+            <h4>Raw Decision</h4>
+            <pre class="decision-raw">${escapeHtml(d.decision_raw || 'No decision text')}</pre>
+        </div>
+    `;
+    document.getElementById('decision-modal').classList.add('active');
+}
+
+function closeModal(e) {
+    if (e) e.stopPropagation();
+    document.getElementById('decision-modal').classList.remove('active');
+}
+
+// ---- Helpers ----
+function setText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
+function formatUptime(s) {
+    if (!s) return '--';
+    const m = Math.floor(s / 60);
+    const h = Math.floor(m / 60);
+    return h > 0 ? `${h}h ${m % 60}m` : `${m}m ${Math.floor(s % 60)}s`;
+}
+function formatTime(s) {
+    if (!s) return '--';
+    return `${Math.floor(s / 60)}m ${Math.floor(s % 60)}s`;
+}
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// ---- Auto-refresh ----
+if (window.location.pathname === '/agents') {
+    refreshAll();
+    setInterval(refreshAll, 5000);
+}
+</script>
+{% endblock %}
